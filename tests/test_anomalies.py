@@ -272,3 +272,75 @@ def test_after_hours_anomalies_still_detected(tmp_path):
     conn.close()
     # The scenario injects 28 after-hours anomalies with very large login Z-scores.
     assert high_login >= 20
+
+
+# Portfolio maintenance: repeatable batch storage without resetting the database.
+def _batch_fixture(tmp_path):
+    db_path = str(tmp_path / "batch.sqlite")
+    ingest_activity(str(BASELINE_CSV), db_path=db_path)
+    build_baselines(db_path=db_path)
+    return db_path
+
+
+def _stored_alerts(db_path):
+    conn = connect(db_path)
+    try:
+        return [tuple(row) for row in conn.execute(
+            "SELECT * FROM Anomalies ORDER BY anomaly_id"
+        )]
+    finally:
+        conn.close()
+
+
+def test_default_batch_rerun_preserves_alerts_without_duplicates(tmp_path):
+    db_path = _batch_fixture(tmp_path)
+    first = process_unscored_activity(db_path=db_path)
+    stored = _stored_alerts(db_path)
+    assert stored
+    second = process_unscored_activity(db_path=db_path)
+    assert second["anomalies_created"] == 0
+    assert second["severity_counts"] == {"Low": 0, "Medium": 0, "High": 0}
+    assert second["records_scored"] == first["records_scored"] - len(stored)
+    assert _stored_alerts(db_path) == stored
+
+
+def test_default_batch_still_scores_new_activity(tmp_path):
+    db_path = _batch_fixture(tmp_path)
+    process_unscored_activity(db_path=db_path)
+    stored = _stored_alerts(db_path)
+    conn = connect(db_path)
+    new_id = _add_user_and_log(conn, access=1000000)
+    conn.close()
+    result = process_unscored_activity(db_path=db_path)
+    after = _stored_alerts(db_path)
+    assert result["anomalies_created"] == 1
+    assert after[:-1] == stored
+    assert after[-1][2] == new_id
+
+
+def test_explicit_rescore_replaces_alerts_after_threshold_change(tmp_path, monkeypatch):
+    from app.config import Config
+    db_path = _batch_fixture(tmp_path)
+    process_unscored_activity(db_path=db_path)
+    stored = _stored_alerts(db_path)
+    assert stored
+    monkeypatch.setattr(Config, "Z_LOW", 1000000.0)
+    process_unscored_activity(db_path=db_path)
+    assert _stored_alerts(db_path) == stored
+    result = process_unscored_activity(db_path=db_path, clear_existing=True)
+    assert result["anomalies_created"] == 0
+    assert _stored_alerts(db_path) == []
+
+
+def test_failed_rescore_rolls_back_existing_alerts(tmp_path, monkeypatch):
+    import app.anomalies as anomalies
+    db_path = _batch_fixture(tmp_path)
+    process_unscored_activity(db_path=db_path)
+    stored = _stored_alerts(db_path)
+    assert stored
+    def fail_score(*args):
+        raise ValueError("invalid baseline fixture")
+    monkeypatch.setattr(anomalies, "score_record", fail_score)
+    with pytest.raises(ValueError, match="invalid baseline fixture"):
+        process_unscored_activity(db_path=db_path, clear_existing=True)
+    assert _stored_alerts(db_path) == stored

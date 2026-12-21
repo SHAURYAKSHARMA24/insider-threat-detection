@@ -20,3 +20,8 @@ Thumbs.db
 .DS_Store
 .idea/
 .vscode/
+
+# Root-level academic submissions: retain locally, exclude from code publication.
+/*.pdf
+/*.docx
+/*.zip

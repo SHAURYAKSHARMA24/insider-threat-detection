@@ -12,13 +12,16 @@ python -m app.evaluation   # labelled metrics + evidence files
 ## Test suite
 
 `pytest.ini` sets `testpaths = tests` and `pythonpath = .`. The suite uses a separate
-database (`TestingConfig`) so it never touches demo data. As committed it is **115
-tests, all passing**.
+database (`TestingConfig` or a temporary path) rather than the demo database.
+The original suite had 115 tests. Four portfolio-maintenance regressions bring
+the suite to 119 cases, all passing in the 20 December 2026 isolated verification.
+Current evidence/pytest_output.txt and screenshot 08 record that run; historical
+115-test captures are retained only outside this release.
 
 | Test file | Tests | Focus |
 |---|---|---|
 | `test_scoring.py` | 22 | Z-score, calibrated rarity, responsible feature, tie-breaks, non-finite guards |
-| `test_anomalies.py` | 18 | Severity classification, storage, transactions, batch processing |
+| `test_anomalies.py` | 22 | Severity classification, storage, transactions, batch processing |
 | `test_ingest.py` | 14 | Row validation, rejection reasons, parameterised inserts, transactions |
 | `test_routes.py` | 14 | Endpoints, filtering, CSV export, SQL-injection safety |
 | `test_baseline.py` | 13 | Per-user statistics, `MIN_RECORDS` gate, deterministic distribution |
@@ -28,7 +31,10 @@ tests, all passing**.
 | `test_dashboard.py` | 4 | Dashboard route and rendering |
 | `test_evaluation_cli.py` | 4 | Evaluation CLI output and evidence files |
 | `test_app_factory.py` | 3 | Application factory, `/health`, blueprint registration |
-| **Total** | **115** | |
+| **Total** | **119** | |
+
+The added regressions cover default batch reruns, newly ingested activity,
+explicit rescoring after threshold changes, and rollback on a failed rescore.
 
 ### Coverage areas
 

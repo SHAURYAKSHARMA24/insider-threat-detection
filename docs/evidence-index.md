@@ -41,14 +41,16 @@ python -m app.evaluation
 
 ## Generated Evidence Files
 
-These are produced by the commands above and committed under `evidence/`:
+These files are stored under `evidence/`. Current text captures were refreshed by
+`python scripts/portfolio_evidence.py` using isolated paths and sanitised output;
+metrics match the existing JSON. This local refresh has not been committed.
 
 | File | Produced by | Contents |
 |---|---|---|
 | `evidence/metrics.json` | `python -m app.evaluation` | Machine-readable per-scenario + combined metrics + threshold sweep |
 | `evidence/evaluation_output.txt` | `python -m app.evaluation` | The printed evaluation report |
 | `evidence/anomalies_export.csv` | `GET /api/anomalies.csv` | Exported anomaly snapshot (FR10) |
-| `evidence/pytest_output.txt` | `pytest -q` | Full passing test run (115 tests) |
+| `evidence/pytest_output.txt` | `pytest -q` | Current passing test run (119 tests) |
 
 ## Dashboard And API Evidence
 
