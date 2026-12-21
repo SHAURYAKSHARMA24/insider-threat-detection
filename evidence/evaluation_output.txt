@@ -20,3 +20,5 @@ Threshold sensitivity
        3.0   0.9804  0.8929  0.9346  0.0065         51
        3.5   1.0000  0.8214  0.9020  0.0000         46
        4.0   1.0000  0.8214  0.9020  0.0000         46
+
+Saved evidence to <VERIFICATION_WORKSPACE>\evidence\metrics.json and <VERIFICATION_WORKSPACE>\evidence\evaluation_output.txt

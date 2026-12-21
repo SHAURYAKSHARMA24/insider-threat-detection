@@ -51,7 +51,7 @@ where `p` is the resource's proportion in the user's baseline distribution.
 |---|---|---|
 | `p >= 0.05` (>= 5%) | 0.0 | Common/moderately rare for this user -- not anomalous |
 | `p = 0.01` (1%) | ~1.6 | Low-frequency but legitimate; below the 2.5 flag threshold |
-| unseen (`p <= 0`) | ~3.9 | Floored at `RESOURCE_UNSEEN_PROBABILITY = 0.001`; flags as High |
+| unseen (`p <= 0`) | ~3.9 | Floored at `RESOURCE_UNSEEN_PROBABILITY = 0.001`; flags as Medium at default thresholds |
 
 The `+log(0.05)` offset is the calibration: it shifts the scale so legitimate
 low-frequency resources score below the anomaly threshold while genuinely rare or
@@ -98,10 +98,16 @@ guard so a malformed value can never become an anomaly.
 
 - `flag_and_store` scores one record and inserts it only if classified, inside a
   transaction with rollback.
-- `process_unscored_activity` batch-scores every `ActivityLogs` row against its user's
-  **latest** baseline and bulk-inserts the flagged rows via `executemany`. It can clear
-  existing anomalies first (`clear_existing=True`) so repeated demo rebuilds do not
-  accumulate duplicates.
+- `process_unscored_activity` scores rows without an existing alert against their
+  user's **latest** baseline. Repeated default calls preserve existing alert IDs,
+  timestamps and scores without inserting duplicates. Normal rows are reconsidered.
+- `clear_existing=True` replaces all alerts, including ones that are no longer
+  anomalous after a baseline/threshold change. Clearing, scoring and insertion are
+  one transaction; a failure rolls back to the previous alerts.
+- Batch selection and insertion use `BEGIN IMMEDIATE` to serialize batch writers.
+  This is not a database uniqueness constraint: direct SQL and repeated
+  `flag_and_store` calls can still create duplicates. Existing duplicates are not
+  silently removed; use an explicit rescore. Ingestion remains non-idempotent.
 
 Records whose user has no baseline are skipped and counted in `skipped_no_baseline`.
 

@@ -123,12 +123,17 @@ def _load_latest_baselines(conn):
 
 
 def process_unscored_activity(db_path=None, clear_existing=False):
-    """Score every ``ActivityLogs`` row against its user's baseline and store anomalies.
+    """Score activity without a stored anomaly against the latest user baseline.
+
+    Existing alerts are preserved by default, so repeating the batch does not
+    duplicate them. Normal records have no stored alert and are scored again.
+    Use ``clear_existing=True`` to replace all alerts after changing baselines
+    or thresholds. This does not deduplicate separately ingested activity rows.
 
     Args:
         db_path: target database; defaults to ``Config.DB_PATH``.
-        clear_existing: when True, delete existing ``Anomalies`` rows first so
-            repeated demo runs do not accumulate duplicates.
+        clear_existing: when True, replace all stored alerts in one transaction.
+            If scoring fails, the previous alerts are restored by rollback.
 
     Returns:
         A summary dict: ``records_scored``, ``anomalies_created``,
@@ -145,13 +150,16 @@ def process_unscored_activity(db_path=None, clear_existing=False):
 
     conn = connect(db_path)
     try:
+        # Serialize selection and insertion across concurrent batch calls.
+        conn.execute("BEGIN IMMEDIATE")
         if clear_existing:
             conn.execute("DELETE FROM Anomalies")
 
         baselines = _load_latest_baselines(conn)
         logs = conn.execute(
-            "SELECT log_id, user_id, login_time, access_count, resource_type "
-            "FROM ActivityLogs"
+            "SELECT l.log_id, l.user_id, l.login_time, l.access_count, l.resource_type "
+            "FROM ActivityLogs l WHERE NOT EXISTS "
+            "(SELECT 1 FROM Anomalies a WHERE a.log_id = l.log_id)"
         ).fetchall()
 
         for log in logs:

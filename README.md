@@ -4,7 +4,7 @@
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000)
 ![SQLite](https://img.shields.io/badge/SQLite-relational%20store-003B57)
 ![pandas](https://img.shields.io/badge/pandas%20%2F%20NumPy-statistics-150458)
-![Tests](https://img.shields.io/badge/pytest-115%20passing-0A9EDC)
+[![CI](https://github.com/SHAURYAKSHARMA24/insider-threat-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/SHAURYAKSHARMA24/insider-threat-detection/actions/workflows/ci.yml)
 ![Data](https://img.shields.io/badge/data-synthetic%20only%20(seed%2042)-6E40AA)
 ![Detector](https://img.shields.io/badge/detector-Z--score%20%2B%20rarity-brightgreen)
 
@@ -20,6 +20,19 @@ network, or cloud assumptions.
 > record was flagged rather than emitting an opaque score.
 
 ---
+
+## Project at a glance
+
+An individual COM668 computing project by Shaurya K Sharma. The implementation
+combines validated CSV ingestion, a relational database, an explainable scoring
+core, a Flask dashboard and automated tests. The engineering choices and their
+limitations are documented alongside the code.
+
+Start with the [two-minute walkthrough](docs/DEMO.md), then inspect
+[`app/scoring.py`](app/scoring.py), [`app/anomalies.py`](app/anomalies.py)
+and [`tests/test_anomalies.py`](tests/test_anomalies.py).
+The bundled synthetic evaluation reports precision 0.9444 and recall 0.9107;
+these are prototype-validation results, not evidence of real-world detection.
 
 ## Problem
 
@@ -50,7 +63,7 @@ plus a plain-English reason alongside every anomaly.
 | Dashboard + API | Summary tiles, user/date/severity filters, row-click detail, JSON API | `app/routes.py`, `app/templates/` |
 | CSV export | Download the currently filtered anomaly view (FR10) | `GET /api/anomalies.csv` |
 | Labelled evaluation | Per-scenario + combined precision/recall/F1/FPR + threshold sweep | `app/evaluation.py` |
-| Tests + CI | 115-test pytest suite and a GitHub Actions workflow | `tests/`, `.github/workflows/ci.yml` |
+| Tests + CI | Behavioural pytest suite and a GitHub Actions workflow | `tests/`, `.github/workflows/ci.yml` |
 
 ## System Architecture
 
@@ -163,6 +176,10 @@ the JSON API. It provides:
   exports exactly the current filtered view.
 - **Row detail** -- click a row to see the responsible feature, score, and reason.
 
+The [current dashboard capture](screenshots/09_current_dashboard.png) was taken during
+isolated portfolio verification. Images 01-05 remain historical demonstration evidence.
+Images 06-08 render real captured API/command output; they are not terminal photographs.
+
 ## Quick Start
 
 ```powershell
@@ -202,6 +219,12 @@ ingested 12092 rows, 20 users, 0 rejected
 | `python -m app.anomalies` | Score activity and store flagged anomalies (clears first) |
 | `pytest` | Run the full test suite |
 
+The Python batch function `process_unscored_activity()` preserves existing alerts
+and scores activity without an alert. Repeating it does not insert another alert
+for the same log. Normal rows are reconsidered because they have no stored alert.
+Use `clear_existing=True` to replace alerts after changing the model settings;
+the CLI already does this. This is separate from ingestion deduplication.
+
 `rebuild.py` exists because ingestion is intentionally **not** idempotent -- the
 individual steps must be run against a fresh database. Full route specifications are
 in [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md).
@@ -233,7 +256,7 @@ tables:
 | `Baselines` | Per-user statistics and the resource distribution JSON |
 | `Anomalies` | Flagged records with deviation score, severity, reason, detection timestamp |
 
-See `data/schema.sql` and `data/data_dictionary.md` for column-level detail.
+See `data/schema.sql` and `data/data-dictionary.md` for column-level detail.
 
 ## Project Structure
 
@@ -261,7 +284,7 @@ database path). Defaults: `Z_LOW = 2.5`, `Z_MEDIUM = 3.0`, `Z_HIGH = 4.0`,
 ## Testing & Evaluation
 
 ```powershell
-pytest                     # 115 tests: behavioural, integration, security, evaluation
+pytest                     # behavioural, integration, security and evaluation tests
 python -m app.evaluation   # labelled metrics; writes evidence/metrics.json + evaluation_output.txt
 ```
 
@@ -362,6 +385,23 @@ Future work, explicitly **not** implemented (and out of AT2 scope):
 | [docs/evaluation-report.md](docs/evaluation-report.md) | Per-scenario metrics and honest discussion |
 | [docs/code-walkthrough-map.md](docs/code-walkthrough-map.md) | Requirement-to-code and requirement-to-test map |
 | [docs/evidence-index.md](docs/evidence-index.md) | Index of generated evidence artefacts |
+
+## Authorship and attribution
+
+The academic report attributes the original detection logic, ingestion, storage,
+routing and CLI to Shaurya K Sharma, and acknowledges AI assistance with selected
+documentation, comments and presentation material. This is the report's declaration,
+not an independent authorship certification. Flask, pandas, NumPy and pytest are
+third-party dependencies.
+
+The subsequent local portfolio-maintenance changes (batch rerun handling,
+regression tests and documentation) were prepared with Codex assistance. They
+should not be represented as part of the original assessed submission.
+
+Original project code, documentation and generated synthetic fixtures are licensed
+under the [MIT licence](LICENSE), copyright 2026 Shaurya K Sharma. Third-party
+dependencies retain their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Academic submission files and university materials are not included in this grant.
 
 ## Academic Integrity
 
