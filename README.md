@@ -8,31 +8,22 @@
 ![Data](https://img.shields.io/badge/data-synthetic%20only%20(seed%2042)-6E40AA)
 ![Detector](https://img.shields.io/badge/detector-Z--score%20%2B%20rarity-brightgreen)
 
-Detects anomalous insider behaviour from structured activity data using **per-user
-statistical baselines**, **Z-score deviation scoring**, a **calibrated categorical
-rarity** measure, configurable **severity bands**, and an **explainable** web
-dashboard. It runs on **synthetic data only** and makes no machine-learning,
-network, or cloud assumptions.
+A Flask and SQLite dashboard that flags unusual user activity and explains each
+alert. It compares every login time, access count and resource type with **that
+user's own history**, so a busy day for an engineer isn't treated like a busy day in HR.
 
-> **What this is.** A reproducible academic software artefact (COM668 Computing
-> Project, AT3). Every number on screen is traceable to a transparent statistic, a
-> fixed random seed, and a one-command rebuild. The detector explains *why* each
-> record was flagged rather than emitting an opaque score.
+![Dashboard showing 299 flagged records with severity, score and a plain-English reason for each](screenshots/09_current_dashboard.png)
 
----
+- **Explainable by design:** each alert stores the feature that triggered it, its score
+  and a readable reason. The scoring uses Z-scores and categorical rarity, not machine learning.
+- **Reproducible:** one command rebuilds the database from seeded synthetic data.
+- **Tested:** 119 tests, the rebuild and the evaluation run in GitHub Actions on every push.
+- **Evaluated:** 0.944 precision and 0.911 recall on 210 labelled **synthetic** records.
+  These figures validate the prototype; they don't show how it would perform on real data.
 
-## Project at a glance
-
-An individual COM668 computing project by Shaurya K Sharma. The implementation
-combines validated CSV ingestion, a relational database, an explainable scoring
-core, a Flask dashboard and automated tests. The engineering choices and their
-limitations are documented alongside the code.
-
-Start with the [two-minute walkthrough](docs/DEMO.md), then inspect
-[`app/scoring.py`](app/scoring.py), [`app/anomalies.py`](app/anomalies.py)
-and [`tests/test_anomalies.py`](tests/test_anomalies.py).
-The bundled synthetic evaluation reports precision 0.9444 and recall 0.9107;
-these are prototype-validation results, not evidence of real-world detection.
+This was my individual final-year project (COM668) at Ulster University. Start with the
+[two-minute walkthrough](docs/DEMO.md), then read [`app/scoring.py`](app/scoring.py),
+[`app/anomalies.py`](app/anomalies.py) and [`tests/test_anomalies.py`](tests/test_anomalies.py).
 
 ## Problem
 
@@ -176,9 +167,8 @@ the JSON API. It provides:
   exports exactly the current filtered view.
 - **Row detail** -- click a row to see the responsible feature, score, and reason.
 
-The [current dashboard capture](screenshots/09_current_dashboard.png) was taken during
-isolated portfolio verification. Images 01-05 remain historical demonstration evidence.
-Images 06-08 render real captured API/command output; they are not terminal photographs.
+More captures are in [`screenshots/`](screenshots/). Images 01-05 are historical; 06-08 are
+rendered from real API and command output.
 
 ## Quick Start
 
